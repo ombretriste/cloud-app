@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 0.1.x; novedades: 0.x.0.
-const APP_VERSION = '0.2.1';
+const APP_VERSION = '0.3.0';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca el contenido de los documentos.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -26,27 +26,41 @@ const ICONS = {
   user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.9-6 7.5-6s6.7 2 7.5 6"/>',
   palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.1-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.8-1.1 1.5v.4"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/>',
+  chevron: '<path d="M9 5l7 7-7 7"/>',
 };
 const icon = (name, size = 22) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 
-// Logo de CloudCTRL: anillo fino, anillo discontinuo, arco y una nube con una flecha de subida
+// Logo de CloudCTRL (by OmT Finance), como UnderCTRL 2.0: una nube blanca con una flecha de subida sobre
+// un cuadrado redondeado con degradado rosa. En la entrada el cuadrado aparece, la nube se dibuja, sube la
+// flecha y un brillo lo recorre (clases lg-*, animadas solo dentro de .splash).
+// Cada logo lleva sus propios id (puede haber varios en la página).
 let logoCount = 0;
 function logoSVG(size) {
-  const id = `cld-g${logoCount++}`;
+  const n = logoCount++;
   return `
     <svg class="logo-mark" viewBox="0 0 120 120" width="${size}" height="${size}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <defs>
-        <linearGradient id="${id}" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stop-color="#db2777"/><stop offset=".55" stop-color="#f472b6"/><stop offset="1" stop-color="#fbcfe8"/>
+        <linearGradient id="cld-bg${n}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#831843"/><stop offset=".55" stop-color="#db2777"/><stop offset="1" stop-color="#f472b6"/>
         </linearGradient>
+        <linearGradient id="cld-gl${n}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="cld-sh${n}" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="cld-cl${n}"><rect width="120" height="120" rx="26.9"/></clipPath>
       </defs>
-      <circle cx="60" cy="60" r="52" stroke="url(#${id})" stroke-width="1.2" opacity=".55"/>
-      <circle cx="60" cy="60" r="42" stroke="url(#${id})" stroke-width=".8" stroke-dasharray="2 5" opacity=".6"/>
-      <path class="logo-arc" pathLength="1" d="M60 8 A52 52 0 1 1 14.97 86" stroke="url(#${id})" stroke-width="3"/>
-      <circle class="logo-dot" cx="14.97" cy="86" r="3" fill="#fbcfe8" stroke="none"/>
-      <path d="M42 76h37a13 13 0 0 0 2.5-25.8A19 19 0 0 0 45.5 45 15.6 15.6 0 0 0 42 76z" stroke="url(#${id})" stroke-width="2"/>
-      <path d="M60 67V54M54.5 59l5.5-5.5 5.5 5.5" stroke="url(#${id})" stroke-width="1.7"/>
+      <g class="lg-tile">
+        <rect width="120" height="120" rx="26.9" fill="url(#cld-bg${n})"/>
+        <rect width="120" height="120" rx="26.9" fill="url(#cld-gl${n})"/>
+      </g>
+      <g clip-path="url(#cld-cl${n})"><rect class="lg-shine" x="-50" y="-10" width="34" height="140" fill="url(#cld-sh${n})"/></g>
+      <path class="lg-doc" pathLength="1" d="M33 90h55.5a19.5 19.5 0 0 0 3.75-38.7A28.5 28.5 0 0 0 38.25 43.5 23.4 23.4 0 0 0 33 90z" stroke="#fff" stroke-width="6.5"/>
+      <path class="lg-fold" pathLength="1" d="M60 80V64" stroke="#fff" stroke-width="6"/>
+      <path class="lg-dot" d="M49.5 67L60 56l10.5 11z" fill="#fff" stroke="#fff" stroke-width="3"/>
     </svg>`;
 }
 document.querySelectorAll('[data-logo]').forEach((el) => { el.innerHTML = logoSVG(Number(el.dataset.logo)); });
@@ -500,6 +514,7 @@ setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
 const MENU = [
   { label: 'Cuenta', icon: 'user', run: () => openAccountSheet() },
   { label: 'Opciones de visualización', icon: 'palette', run: () => openDisplaySheet() },
+  { label: 'Instrucciones de uso', icon: 'help', run: () => openHelpSheet() },
   { label: 'Información', icon: 'info', run: () => openInfoSheet() },
 ];
 
@@ -549,6 +564,54 @@ function openAccountSheet() {
   back.querySelector('#logout').addEventListener('click', () => { Cloud.logout(); showFiles(); });
 }
 
+// ---------- Instrucciones de uso ----------
+const HELP = [
+  { icon: 'user', title: 'Primeros pasos', items: [
+    '<b>Instálala en el móvil</b> para abrirla como una app más: en el iPhone o iPad, desde Safari, botón Compartir › <b>Añadir a pantalla de inicio</b>; en Android, desde Chrome, menú de los tres puntos › <b>Instalar aplicación</b>. En el ordenador funciona en el navegador.',
+    'La primera vez, <b>Crear cuenta</b> con un usuario, una contraseña y la <b>clave de registro</b>; después, <b>Entrar</b> con el mismo usuario en cada dispositivo.',
+    'Todo se cifra con tu contraseña <b>antes de salir del dispositivo</b>, también los nombres. Por eso la contraseña <b>no se puede recuperar</b>: guárdala bien.',
+  ] },
+  { icon: 'doc', title: 'Documentos de TextCTRL y SheetCTRL', items: [
+    'En <b>TextCTRL</b> y <b>SheetCTRL</b>, entra con el mismo usuario desde <b>⋯ › Nube</b>: sus documentos y hojas se guardan aquí y quedan iguales en todos tus dispositivos.',
+    'Toca un documento para verlo y pulsa <b>Abrir en TextCTRL</b> o <b>Abrir en SheetCTRL</b> para editarlo en su app.',
+    'Si se edita lo mismo en dos dispositivos a la vez, se guardan las dos versiones («(otra versión)») para que no se pierda nada.',
+  ] },
+  { icon: 'upload', title: 'Subir y ver archivos', items: [
+    '<b>Subir archivo</b> guarda cualquier archivo (fotos, PDF, música, vídeo…) de hasta 36 MB; en el ordenador también puedes arrastrarlo a la ventana.',
+    'Toca un archivo para ver una vista previa (imágenes, PDF, audio, vídeo y texto) y descargarlo, o moverlo a la papelera.',
+    'Arriba, los filtros <b>Todo</b>, <b>Textos</b>, <b>Hojas</b> y <b>Archivos</b>, y el buscador, ayudan a encontrar lo que buscas.',
+  ] },
+  { icon: 'trash', title: 'Papelera y espacio', items: [
+    'Lo que eliminas va a la <b>Papelera</b>, donde puedes recuperarlo; a los <b>30 días</b> se borra solo.',
+    'La barra de arriba muestra el espacio usado de los <b>200 MB</b> de tu cuenta.',
+    '<b>⋯ › Cuenta</b> permite salir en este dispositivo; tus archivos siguen en la nube.',
+  ] },
+  { icon: 'palette', title: 'Visualización', items: [
+    '<b>⋯ › Opciones de visualización</b>: modo oscuro, claro o automático y el estilo: <b>Apple</b> (por defecto, fondo liso y colores del sistema) u <b>OmT</b> (el de siempre, con fondos de color a elegir).',
+  ] },
+];
+const helpOpen = new Set();
+function openHelpSheet() {
+  const back = newSheet();
+  back.innerHTML = `
+    <div class="sheet help-sheet" role="dialog" aria-modal="true" aria-label="Instrucciones de uso">
+      <h2 class="sheet-title">Instrucciones de uso</h2>
+      <p class="muted small">Toca cada apartado para ver cómo funciona.</p>
+      <div class="help-list">${HELP.map((h, i) => `
+        <details class="help-sec" data-h="${i}" ${helpOpen.has(i) ? 'open' : ''}>
+          <summary><span class="help-icon">${icon(h.icon, 20)}</span><b>${h.title}</b><span class="help-chev">${icon('chevron', 18)}</span></summary>
+          <ul>${h.items.map((t) => `<li>${t}</li>`).join('')}</ul>
+        </details>`).join('')}
+      </div>
+      <div class="sheet-actions"><button class="done-btn" type="button">Listo</button></div>
+    </div>`;
+  back.querySelector('.done-btn').addEventListener('click', closeSheet);
+  back.querySelectorAll('.help-sec').forEach((d) => d.addEventListener('toggle', () => {
+    const i = Number(d.dataset.h);
+    if (d.open) helpOpen.add(i); else helpOpen.delete(i);
+  }));
+}
+
 function openInfoSheet() {
   const back = newSheet(true);
   back.innerHTML = `
@@ -580,20 +643,22 @@ function newSheet(center = false) {
 // ---------- Opciones de visualización (modo y fondo) ----------
 
 const WALLS = {
-  nube: { name: 'Nube', c: ['219 39 119', '251 207 232', '236 72 153', '131 24 67'] },
-  noche: { name: 'Noche', c: ['100 116 139', '148 163 184', '59 130 246', '30 64 175'] },
-  alba: { name: 'Alba', c: ['251 146 60', '254 215 170', '244 114 182', '124 58 237'] },
-  cielo: { name: 'Cielo', c: ['56 189 248', '186 230 253', '14 165 233', '12 74 110'] },
+  nube: { name: 'Nube', c: ['236 72 153', '217 70 239', '244 63 94', '249 168 212'] },
+  noche: { name: 'Noche', c: ['59 130 246', '100 116 139', '99 102 241', '14 165 233'] },
+  alba: { name: 'Alba', c: ['249 115 22', '244 114 182', '251 191 36', '168 85 247'] },
+  cielo: { name: 'Cielo', c: ['14 165 233', '56 189 248', '6 182 212', '59 130 246'] },
 };
 const lightQuery = matchMedia('(prefers-color-scheme: light)');
-let display = { theme: 'auto', wall: 'nube', ...load(DISPLAY_KEY, {}) };
+let display = { theme: 'auto', wall: 'nube', ui: 'apple', ...load(DISPLAY_KEY, {}) };
 if (!WALLS[display.wall]) display.wall = 'nube';
 
 function applyDisplay() {
   const light = display.theme === 'light' || (display.theme === 'auto' && lightQuery.matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   document.documentElement.dataset.wall = display.wall;
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#fdf4f9' : '#140a10');
+  const apple = display.ui !== 'omt'; // estilo Apple por defecto, como UnderCTRL 2.0; OmT es el de siempre
+  document.documentElement.dataset.ui = apple ? 'apple' : 'omt';
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', apple ? (light ? '#f2f2f7' : '#000000') : light ? '#fdf4f9' : '#140a10');
 }
 lightQuery.addEventListener('change', () => { if (display.theme === 'auto') applyDisplay(); });
 
@@ -618,15 +683,27 @@ function openDisplaySheet() {
             `<button type="button" data-theme-opt="${v}" class="${display.theme === v ? 'on' : ''}" aria-pressed="${display.theme === v}">${l}</button>`).join('')}
         </div>
         <p class="muted small">${display.theme === 'auto' ? 'Sigue el modo claro u oscuro del sistema.' : '&nbsp;'}</p>
-        <p class="opt-label">Fondo</p>
+        <p class="opt-label">Estilo</p>
+        <div class="seg" role="group" aria-label="Estilo">
+          ${[['apple', 'Apple'], ['omt', 'OmT']].map(([v, l]) =>
+            `<button type="button" data-ui-opt="${v}" class="${(display.ui === 'omt' ? 'omt' : 'apple') === v ? 'on' : ''}" aria-pressed="${(display.ui === 'omt' ? 'omt' : 'apple') === v}">${l}</button>`).join('')}
+        </div>
+        <p class="muted small">${display.ui === 'omt' ? 'El estilo de siempre, con fondos de color.' : 'Como las apps de Apple: fondo liso, listas agrupadas y colores del sistema.'}</p>
+        ${display.ui === 'omt' ? `<p class="opt-label">Fondo</p>
         <div class="walls">
           ${Object.entries(WALLS).map(([k, w]) =>
             `<button type="button" class="wall ${display.wall === k ? 'on' : ''}" data-wall-opt="${k}" style="background:${wallPreview(k)}" aria-pressed="${display.wall === k}">${w.name}</button>`).join('')}
-        </div>
+        </div>` : ''}
         <div class="sheet-actions"><button class="done-btn" type="button">Listo</button></div>
       </div>`;
     back.querySelectorAll('[data-theme-opt]').forEach((b) => b.addEventListener('click', () => {
       display.theme = b.dataset.themeOpt;
+      save(DISPLAY_KEY, display);
+      applyDisplay();
+      draw();
+    }));
+    back.querySelectorAll('[data-ui-opt]').forEach((b) => b.addEventListener('click', () => {
+      display.ui = b.dataset.uiOpt;
       save(DISPLAY_KEY, display);
       applyDisplay();
       draw();
@@ -655,10 +732,12 @@ function toast(text, { warn = false, stay = false } = {}) {
 }
 
 // ---------- Pantalla de inicio ----------
-// Sin botón Entrar: el logo aparece (el arco se dibuja), se ve un instante y se pasa sola a la app
-// con la transición de cristal, como en las demás apps.
-const SPLASH_HOLD_MS = 1700;
-const SPLASH_OUT_MS = 1200;
+// Sin botón Entrar: se pasa sola a la app con la transición de cristal, como en las demás apps.
+// El icono aparece, la nube se dibuja, sube la flecha y lo recorre un brillo; la espera acaba cuando el
+// brillo la ha recorrido una vez: si se cambian los tiempos de .lg-shine en styles.css, cambiarlos aquí.
+const SHINE_DELAY_MS = 600, SHINE_CYCLE_MS = 2400;
+const SPLASH_HOLD_MS = SHINE_DELAY_MS + SHINE_CYCLE_MS * 0.41 + 100;
+const SPLASH_OUT_MS = 700;
 function enterApp() {
   const body = document.body;
   if (!$('splash') || body.classList.contains('entering')) return;

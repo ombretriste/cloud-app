@@ -1,8 +1,16 @@
 # CloudCTRL
 
-Versión 0.2.1 · by OmT Finance
+Versión 0.3.0 · by OmT Finance
 
 App web (PWA): la nube privada de TextCTRL y SheetCTRL. Mismo estilo que las demás apps de OmT Finance, en rosa.
+
+## Estilo (desde la 0.3.0, como UnderCTRL 2.0, PayCTRL 2.0 y las demás)
+
+- **Estilo Apple por defecto**: fondo liso negro o gris claro, archivos en una lista agrupada con separadores, botones y controles de iOS, barras de material translúcido y colores del sistema (rosa del sistema). Va en `html[data-ui="apple"]`, bloque al final de `styles.css`. El **estilo OmT** de siempre (fondos de color) queda como opción en ⋯ → Opciones de visualización (`display.ui`, también en `boot.js` antes de pintar).
+- **Icono nuevo**: una nube blanca con una flecha de subida sobre un cuadrado con degradado rosa (`logoSVG`, `icons/icon.svg`; PNG con `qlmanage -t -s 512` + `sips`, el maskable con el dibujo al 80 %).
+- **Entrada el doble de rápida**: el icono aparece, la nube se dibuja, sube la flecha y lo recorre un brillo (`.lg-*` en `.splash`); el cristal dura 0,7 s. `SHINE_DELAY_MS`/`SHINE_CYCLE_MS` en `app.js` deben coincidir con `.lg-shine`.
+- Fondos OmT con colores más vivos y distintos entre sí.
+- **Instrucciones de uso** en el menú ⋯ (5 apartados plegables, `HELP` en `app.js`).
 
 ## Funciones
 
