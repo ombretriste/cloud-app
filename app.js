@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 0.1.x; novedades: 0.x.0.
-const APP_VERSION = '0.4.1';
+const APP_VERSION = '0.5.0';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca el contenido de los documentos.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -249,6 +249,8 @@ function previewType(f) {
 let lastBytes = null; // el último archivo descargado: «Descargar» no lo baja otra vez
 let previewUrls = [];
 function releasePreview() {
+  activePdf?.destroy();
+  activePdf = null;
   previewUrls.forEach((u) => URL.revokeObjectURL(u));
   previewUrls = [];
 }
@@ -357,24 +359,124 @@ async function loadPdfjs() {
 }
 // El PDF se dibuja página a página con pdf.js: el visor del navegador no funciona dentro de la app
 // (iOS no lo muestra en un marco y la política de seguridad bloquea el de Chrome). Sin eval por la CSP.
+// Zoom como en BingAPP: pellizco, doble toque y − / +. Solo las páginas a la vista se vuelven a dibujar
+// con más resolución (el iPhone limita la memoria de los lienzos); las demás se quedan a la normal.
+let activePdf = null;
 async function pdfPreview(box, bytes) {
+  activePdf?.destroy();
   const pdf = await (await loadPdfjs()).getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+  activePdf = pdf;
   if (!box.isConnected) return;
-  box.innerHTML = '<div class="pv-pdf"></div>';
-  const list = box.firstElementChild;
-  // Nítido sin pasarse de memoria (el iPhone limita el total de los lienzos); 600 si aún no tiene tamaño
-  const width = Math.min(Math.max(list.clientWidth, 600) * Math.min(window.devicePixelRatio || 1, 2), 1200);
-  for (let n = 1; n <= Math.min(pdf.numPages, MAX_PDF_PAGES) && box.isConnected; n += 1) {
-    const page = await pdf.getPage(n);
-    const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+  box.innerHTML = '<div class="pv-pdf"><div class="pv-pages"></div></div>';
+  const scroller = box.firstElementChild;
+  const inner = scroller.firstElementChild;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const pages = [];
+  for (let n = 1; n <= Math.min(pdf.numPages, MAX_PDF_PAGES); n += 1) {
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    list.append(canvas);
-    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    canvas.setAttribute('aria-label', `Página ${n} de ${pdf.numPages}`);
+    inner.append(canvas);
+    pages.push({ page: await pdf.getPage(n), canvas, w: 0 });
   }
-  if (pdf.numPages > MAX_PDF_PAGES) list.insertAdjacentHTML('beforeend', `<p class="pv-note">Se ven las primeras ${MAX_PDF_PAGES} páginas de ${pdf.numPages}. Descárgalo para ver el resto.</p>`);
-  pdf.destroy();
+  if (pdf.numPages > MAX_PDF_PAGES) inner.insertAdjacentHTML('beforeend', `<p class="pv-note">Se ven las primeras ${MAX_PDF_PAGES} páginas de ${pdf.numPages}. Descárgalo para ver el resto.</p>`);
+  // 600 si aún no tiene tamaño (abriéndose)
+  const baseWidth = () => Math.min(Math.max(scroller.clientWidth, 600) * ratio, 1200);
+  const draw = async (p, width) => {
+    width = Math.round(width);
+    if (p.w === width) return;
+    const vp = p.page.getViewport({ scale: width / p.page.getViewport({ scale: 1 }).width });
+    const off = document.createElement('canvas'); // se dibuja aparte para que la página no parpadee
+    off.width = Math.round(vp.width);
+    off.height = Math.round(vp.height);
+    await p.page.render({ canvasContext: off.getContext('2d'), viewport: vp }).promise;
+    p.canvas.width = off.width;
+    p.canvas.height = off.height;
+    p.canvas.getContext('2d').drawImage(off, 0, 0);
+    p.w = width;
+  };
+  let gen = 0;
+  const zoom = setupZoom(box.closest('.preview-sheet')?.querySelector('.preview-head'), scroller, inner, () => refresh());
+  const refresh = async () => {
+    const my = ++gen;
+    const view = scroller.getBoundingClientRect();
+    for (const p of pages) {
+      if (my !== gen || !box.isConnected) return;
+      const r = p.canvas.getBoundingClientRect();
+      const near = r.bottom > view.top - view.height / 2 && r.top < view.bottom + view.height / 2;
+      await draw(p, near && zoom.z > 1 ? Math.max(baseWidth(), Math.min(scroller.clientWidth * zoom.z * ratio, 3000)) : baseWidth());
+    }
+  };
+  await refresh(); // primera vez: todas a la resolución normal (o a la del zoom si ya se ha ampliado)
+  let idle = 0;
+  scroller.addEventListener('scroll', () => {
+    if (zoom.z <= 1) return;
+    clearTimeout(idle);
+    idle = setTimeout(refresh, 200);
+  }, { passive: true });
+}
+
+// Zoom (como BingAPP y PayCTRL): pellizco con dos dedos centrado donde se pellizca, doble toque
+// (100 % ↔ 250 %) y botones − / +. Al parar, `onSettle` vuelve a dibujar con más resolución.
+function setupZoom(head, box, inner, onSettle) {
+  const MIN = 1, MAX = 5;
+  const state = { z: 1 };
+  let settle = 0;
+  const ctl = document.createElement('span');
+  ctl.className = 'pv-zoom';
+  ctl.setAttribute('role', 'group');
+  ctl.setAttribute('aria-label', 'Zoom');
+  ctl.innerHTML = '<button type="button" data-z="out" aria-label="Reducir">−</button><span class="pv-zoom-val">100 %</span><button type="button" data-z="in" aria-label="Ampliar">+</button>';
+  head?.append(ctl);
+  const label = ctl.querySelector('.pv-zoom-val');
+  const apply = (nz, cx = box.clientWidth / 2, cy = box.clientHeight / 2) => {
+    nz = Math.min(MAX, Math.max(MIN, nz));
+    if (Math.abs(nz - state.z) < 0.001) return;
+    const ox = box.scrollLeft + cx, oy = box.scrollTop + cy;
+    const k = nz / state.z;
+    state.z = nz;
+    inner.style.width = `${nz * 100}%`;
+    box.classList.toggle('zoomed', nz > 1.001);
+    box.scrollLeft = ox * k - cx;
+    box.scrollTop = oy * k - cy;
+    label.textContent = `${Math.round(nz * 100)} %`;
+    clearTimeout(settle);
+    settle = setTimeout(onSettle, 250);
+  };
+  const local = (x, y) => { const r = box.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+  ctl.querySelector('[data-z="in"]').addEventListener('click', () => apply(state.z + 0.5));
+  ctl.querySelector('[data-z="out"]').addEventListener('click', () => apply(state.z - 0.5));
+  box.addEventListener('dblclick', (e) => apply(state.z > 1 ? 1 : 2.5, ...local(e.clientX, e.clientY)));
+  let pinch = null, lastTap = 0, moved = false;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const mid = (t) => local((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+  box.addEventListener('touchstart', (e) => {
+    moved = false;
+    if (e.touches.length === 2) pinch = { d: dist(e.touches), z: state.z };
+  }, { passive: true });
+  box.addEventListener('touchmove', (e) => {
+    moved = true;
+    if (e.touches.length !== 2 || !pinch) return;
+    e.preventDefault();
+    apply(pinch.z * dist(e.touches) / pinch.d, ...mid(e.touches));
+  }, { passive: false });
+  box.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) pinch = null;
+    if (e.touches.length || e.changedTouches.length !== 1 || moved) return;
+    const now = Date.now();
+    if (now - lastTap < 300) {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      apply(state.z > 1 ? 1 : 2.5, ...local(t.clientX, t.clientY));
+      lastTap = 0;
+    } else lastTap = now;
+  });
+  // Con trackpad o ratón: ctrl/⌘ + rueda (también el pellizco del trackpad) amplía donde está el puntero
+  box.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    apply(state.z * Math.exp(-e.deltaY / 200), ...local(e.clientX, e.clientY));
+  }, { passive: false });
+  return state;
 }
 
 async function filePreview(box, file, bytes) {
@@ -622,6 +724,7 @@ const HELP = [
   { icon: 'upload', title: 'Subir y ver archivos', items: [
     '<b>Subir archivo</b> guarda cualquier archivo (fotos, PDF, música, vídeo…) de hasta 36 MB; en el ordenador también puedes arrastrarlo a la ventana.',
     'Toca un archivo para ver una vista previa (imágenes, PDF, audio, vídeo y texto) y descargarlo, o moverlo a la papelera.',
+    'En los PDF puedes hacer <b>zoom</b>: pellizca con dos dedos, toca dos veces o usa <b>−</b> y <b>+</b> (en el ordenador, también ctrl o ⌘ con la rueda).',
     'Arriba, los filtros <b>Todo</b>, <b>Textos</b>, <b>Hojas</b> y <b>Archivos</b>, y el buscador, ayudan a encontrar lo que buscas.',
   ] },
   { icon: 'trash', title: 'Papelera y espacio', items: [
