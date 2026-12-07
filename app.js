@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 0.1.x; novedades: 0.x.0.
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.5.1';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca el contenido de los documentos.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -484,12 +484,15 @@ async function filePreview(box, file, bytes) {
   const ext = fileExt(file);
   const mime = file.mime || EXT_MIME[ext] || '';
   if (type === 'image') {
+    // Con el mismo zoom que los PDF; una imagen no hace falta volver a dibujarla al ampliar
+    box.innerHTML = '<div class="pv-pdf pv-image"><div class="pv-pages"></div></div>';
     const img = new Image();
-    img.className = 'pv-media';
+    img.className = 'pv-img';
     img.alt = file.name;
     img.onerror = () => { box.innerHTML = '<p class="pv-msg">No se puede mostrar esta imagen.</p>'; };
     img.src = blobUrl(bytes, mime || `image/${ext}`);
-    box.replaceChildren(img);
+    box.querySelector('.pv-pages').append(img);
+    setupZoom(box.closest('.preview-sheet')?.querySelector('.preview-head'), box.firstElementChild, box.querySelector('.pv-pages'), () => {});
   } else if (type === 'pdf') {
     await pdfPreview(box, bytes);
   } else if (type === 'video' || type === 'audio') {
@@ -724,7 +727,7 @@ const HELP = [
   { icon: 'upload', title: 'Subir y ver archivos', items: [
     '<b>Subir archivo</b> guarda cualquier archivo (fotos, PDF, música, vídeo…) de hasta 36 MB; en el ordenador también puedes arrastrarlo a la ventana.',
     'Toca un archivo para ver una vista previa (imágenes, PDF, audio, vídeo y texto) y descargarlo, o moverlo a la papelera.',
-    'En los PDF puedes hacer <b>zoom</b>: pellizca con dos dedos, toca dos veces o usa <b>−</b> y <b>+</b> (en el ordenador, también ctrl o ⌘ con la rueda).',
+    'En los PDF y las imágenes puedes hacer <b>zoom</b>: pellizca con dos dedos, toca dos veces o usa <b>−</b> y <b>+</b> (en el ordenador, también ctrl o ⌘ con la rueda).',
     'Arriba, los filtros <b>Todo</b>, <b>Textos</b>, <b>Hojas</b> y <b>Archivos</b>, y el buscador, ayudan a encontrar lo que buscas.',
   ] },
   { icon: 'trash', title: 'Papelera y espacio', items: [

@@ -622,6 +622,11 @@ audio.pv-media { flex: none; margin: auto 0; }
 .pv-pdf { flex: 1; min-height: 0; display: flex; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; padding: 8px; }
 .pv-pages { flex: none; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
 .pv-pages canvas { display: block; width: 100%; height: auto; background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+.pv-image { background: #000; }
+.pv-img { display: block; width: 100%; height: auto; }
+/* Sin ampliar, la imagen entera cabe en el recuadro (alto de .preview menos el margen) */
+.pv-image:not(.zoomed) .pv-img { max-height: calc(clamp(240px, 52dvh, 520px) - 16px); object-fit: contain; }
+.pv-image:not(.zoomed) .pv-pages { margin: auto; }
 .pv-zoom { flex: none; margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .pv-zoom button { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--accent); font-size: 19px; line-height: 1; }
 .pv-zoom-val { min-width: 44px; text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }

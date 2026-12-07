@@ -1,6 +1,6 @@
 # CloudCTRL
 
-Versión 0.5.0 · by OmT Finance
+Versión 0.5.1 · by OmT Finance
 
 App web (PWA): la nube privada de TextCTRL y SheetCTRL. Mismo estilo que las demás apps de OmT Finance, en rosa.
 
@@ -28,7 +28,7 @@ App web (PWA): la nube privada de TextCTRL y SheetCTRL. Mismo estilo que las dem
 - `api/cloud.js` guarda los bloques cifrados en Upstash Redis (claves `cld:`). Acepta llamadas de los dominios de TextCTRL, SheetCTRL y SplitCTRL (lista `ORIGINS`).
 - `engine.js` es una copia del de sheetctrl: calcula las fórmulas de la vista previa de las hojas.
 - `vendor/pdf.js` (pdf.js 3.11.174, Apache 2.0, el mismo que DocCTRL y SplitCTRL) dibuja la vista previa de los PDF desde la 0.4.1, página a página (hasta 20, a 1200 px como mucho para no agotar la memoria del iPhone) y sin `eval`. Antes iban en un marco con el visor del navegador, que iOS no muestra y la CSP bloquea en Chrome.
-- **Zoom en los PDF** (0.5.0, como BingAPP): pellizco con dos dedos, doble toque (100 % ↔ 250 %), botones − / + y ctrl/⌘ + rueda en el ordenador, de 100 % a 500 %. Al parar, las páginas a la vista se vuelven a dibujar nítidas (hasta 3000 px); las demás se quedan a la resolución normal para no agotar la memoria del iPhone.
+- **Zoom en los PDF** (0.5.0, como BingAPP; en las imágenes desde la 0.5.1): pellizco con dos dedos, doble toque (100 % ↔ 250 %), botones − / + y ctrl/⌘ + rueda en el ordenador, de 100 % a 500 %. Al parar, las páginas a la vista se vuelven a dibujar nítidas (hasta 3000 px); las demás se quedan a la resolución normal para no agotar la memoria del iPhone.
 - Si dos dispositivos cambian el mismo documento a la vez, se conservan las dos versiones.
 
 ## Puesta en marcha
