@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 0.1.x; novedades: 0.x.0.
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.4.1';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca el contenido de los documentos.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -225,6 +225,9 @@ function drawList() {
 const PREVIEW_ROWS = 60;
 const PREVIEW_COLS = 16;
 const PREVIEW_TEXT_CHARS = 60000;
+const MAX_PDF_PAGES = 20;
+const PDFJS_SRC = 'vendor/pdf.min.js'; // pdf.js 3.11.174 (Apache 2.0), se carga solo al ver un PDF
+const PDFJS_WORKER = 'vendor/pdf.worker.min.js';
 const EXT_TYPES = {
   image: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp'],
   video: ['mp4', 'mov', 'm4v', 'webm'],
@@ -340,7 +343,41 @@ async function sheetPreview(box, payload) {
   drawBookTable(box, wb, new Calc(wb), first);
 }
 
-function filePreview(box, file, bytes) {
+const loadScript = (src) => new Promise((resolve, reject) => {
+  const el = document.createElement('script');
+  el.src = src;
+  el.onload = resolve;
+  el.onerror = reject;
+  document.head.append(el);
+});
+async function loadPdfjs() {
+  if (!window.pdfjsLib) await loadScript(PDFJS_SRC);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  return window.pdfjsLib;
+}
+// El PDF se dibuja página a página con pdf.js: el visor del navegador no funciona dentro de la app
+// (iOS no lo muestra en un marco y la política de seguridad bloquea el de Chrome). Sin eval por la CSP.
+async function pdfPreview(box, bytes) {
+  const pdf = await (await loadPdfjs()).getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+  if (!box.isConnected) return;
+  box.innerHTML = '<div class="pv-pdf"></div>';
+  const list = box.firstElementChild;
+  // Nítido sin pasarse de memoria (el iPhone limita el total de los lienzos); 600 si aún no tiene tamaño
+  const width = Math.min(Math.max(list.clientWidth, 600) * Math.min(window.devicePixelRatio || 1, 2), 1200);
+  for (let n = 1; n <= Math.min(pdf.numPages, MAX_PDF_PAGES) && box.isConnected; n += 1) {
+    const page = await pdf.getPage(n);
+    const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    list.append(canvas);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  }
+  if (pdf.numPages > MAX_PDF_PAGES) list.insertAdjacentHTML('beforeend', `<p class="pv-note">Se ven las primeras ${MAX_PDF_PAGES} páginas de ${pdf.numPages}. Descárgalo para ver el resto.</p>`);
+  pdf.destroy();
+}
+
+async function filePreview(box, file, bytes) {
   const type = previewType(file);
   const ext = fileExt(file);
   const mime = file.mime || EXT_MIME[ext] || '';
@@ -352,7 +389,7 @@ function filePreview(box, file, bytes) {
     img.src = blobUrl(bytes, mime || `image/${ext}`);
     box.replaceChildren(img);
   } else if (type === 'pdf') {
-    box.innerHTML = `<iframe class="pv-frame" title="Vista previa del PDF" src="${blobUrl(bytes, 'application/pdf')}"></iframe>`;
+    await pdfPreview(box, bytes);
   } else if (type === 'video' || type === 'audio') {
     box.innerHTML = `<${type} class="pv-media" controls playsinline src="${blobUrl(bytes, mime || `${type}/${ext}`)}"></${type}>`;
   } else if (type === 'text') {
@@ -371,7 +408,7 @@ async function showPreview(box, file) {
     if (stale()) return;
     if (file.kind === 'text') textPreview(box, JSON.parse(new TextDecoder().decode(bytes)));
     else if (file.kind === 'sheet') await sheetPreview(box, JSON.parse(new TextDecoder().decode(bytes)));
-    else filePreview(box, file, bytes);
+    else await filePreview(box, file, bytes);
   } catch (err) {
     console.error(err);
     if (!stale()) box.innerHTML = `<p class="pv-msg">No se ha podido cargar la vista previa.<br>${esc(Cloud.errorText(err))}</p>`;

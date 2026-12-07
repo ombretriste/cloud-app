@@ -1,5 +1,5 @@
 // Cambia la versión al modificar archivos para que los móviles descarguen la nueva versión
-const CACHE = 'cloudctrl-v6';
+const CACHE = 'cloudctrl-v7';
 const ASSETS = [
   './',
   'index.html',
@@ -8,6 +8,8 @@ const ASSETS = [
   'cloud.js',
   'engine.js',
   'app.js',
+  'vendor/pdf.min.js',
+  'vendor/pdf.worker.min.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',

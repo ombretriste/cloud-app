@@ -1,6 +1,6 @@
 # CloudCTRL
 
-Versión 0.4.0 · by OmT Finance
+Versión 0.4.1 · by OmT Finance
 
 App web (PWA): la nube privada de TextCTRL y SheetCTRL. Mismo estilo que las demás apps de OmT Finance, en rosa.
 
@@ -27,6 +27,7 @@ App web (PWA): la nube privada de TextCTRL y SheetCTRL. Mismo estilo que las dem
 - `cloud.js` es el cliente y es igual en cloudctrl, textctrl y sheetctrl: si cambia, se copia a las tres.
 - `api/cloud.js` guarda los bloques cifrados en Upstash Redis (claves `cld:`). Acepta llamadas de los dominios de TextCTRL, SheetCTRL y SplitCTRL (lista `ORIGINS`).
 - `engine.js` es una copia del de sheetctrl: calcula las fórmulas de la vista previa de las hojas.
+- `vendor/pdf.js` (pdf.js 3.11.174, Apache 2.0, el mismo que DocCTRL y SplitCTRL) dibuja la vista previa de los PDF desde la 0.4.1, página a página (hasta 20, a 1200 px como mucho para no agotar la memoria del iPhone) y sin `eval`. Antes iban en un marco con el visor del navegador, que iOS no muestra y la CSP bloquea en Chrome.
 - Si dos dispositivos cambian el mismo documento a la vez, se conservan las dos versiones.
 
 ## Puesta en marcha
