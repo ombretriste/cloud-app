@@ -29,7 +29,7 @@ function findRedisEnv(env = process.env) {
 }
 const { url: REDIS_URL, token: REDIS_TOKEN } = findRedisEnv();
 
-const ORIGINS = ['https://text-app-olive.vercel.app', 'https://sheet-app-lake.vercel.app'];
+const ORIGINS = ['https://text-app-olive.vercel.app', 'https://sheet-app-lake.vercel.app', 'https://split-app-r7y3.vercel.app'];
 const LOCAL_ORIGIN = /^http:\/\/localhost(:\d+)?$/;
 const MAX_CHUNK = 3100000;            // cada trozo cifrado (base64); Vercel admite 4,5 MB por petición
 const MAX_CHUNKS = 12;                // ≈ 36 MB por archivo

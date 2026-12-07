@@ -1,5 +1,5 @@
 // Cambia la versión al modificar archivos para que los móviles descarguen la nueva versión
-const CACHE = 'cloudctrl-v5';
+const CACHE = 'cloudctrl-v6';
 const ASSETS = [
   './',
   'index.html',

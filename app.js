@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 0.1.x; novedades: 0.x.0.
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca el contenido de los documentos.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -10,6 +10,7 @@ const DISPLAY_KEY = 'cloudctrl:display';
 const INSTALL_HINT_KEY = 'cloudctrl:installHint';
 const TEXT_URL = 'https://text-app-olive.vercel.app/';
 const SHEET_URL = 'https://sheet-app-lake.vercel.app/';
+const SPLIT_URL = 'https://split-app-r7y3.vercel.app/'; // SplitCTRL divide los PDF de la nube (?open=id)
 const REFRESH_MS = 60 * 1000;
 
 const ICONS = {
@@ -28,6 +29,7 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/>',
   help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.8-1.1 1.5v.4"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/>',
   chevron: '<path d="M9 5l7 7-7 7"/>',
+  cut: '<circle cx="6.5" cy="6.5" r="2.5"/><circle cx="6.5" cy="17.5" r="2.5"/><path d="M8.6 8l11.4 9M8.6 16L20 7"/>',
 };
 const icon = (name, size = 22) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -382,7 +384,10 @@ function openActions(file) {
   const actions = file.trashed
     ? [['restore', 'restore', 'Recuperar'], ['purge', 'trash', 'Borrar', 'danger']]
     : [
-        ...(k.url ? [['app', 'open', `Abrir en ${k.app}`]] : [['download', 'save', 'Descargar']]),
+        ...(k.url ? [['app', 'open', `Abrir en ${k.app}`]] : [
+          ...(previewType(file) === 'pdf' ? [['split', 'cut', 'Dividir en SplitCTRL']] : []),
+          ['download', 'save', 'Descargar'],
+        ]),
         ['trash', 'trash', 'Borrar', 'danger'],
       ];
   releasePreview();
@@ -412,9 +417,9 @@ function openActions(file) {
 }
 
 async function runAction(action, file, k) {
-  if (action === 'app') {
+  if (action === 'app' || action === 'split') {
     closeSheet();
-    window.open(`${k.url}?open=${encodeURIComponent(file.id)}`, '_blank', 'noopener');
+    window.open(`${action === 'split' ? SPLIT_URL : k.url}?open=${encodeURIComponent(file.id)}`, '_blank', 'noopener');
     return;
   }
   if (action === 'purge') { confirmPurge(file); return; }
@@ -574,6 +579,7 @@ const HELP = [
   { icon: 'doc', title: 'Documentos de TextCTRL y SheetCTRL', items: [
     'En <b>TextCTRL</b> y <b>SheetCTRL</b>, entra con el mismo usuario desde <b>⋯ › Nube</b>: sus documentos y hojas se guardan aquí y quedan iguales en todos tus dispositivos.',
     'Toca un documento para verlo y pulsa <b>Abrir en TextCTRL</b> o <b>Abrir en SheetCTRL</b> para editarlo en su app.',
+    'Toca un PDF y pulsa <b>Dividir en SplitCTRL</b> para separarlo en varios archivos. Si allí eliges guardar en CloudCTRL, los recortes aparecen aquí, cifrados.',
     'Si se edita lo mismo en dos dispositivos a la vez, se guardan las dos versiones («(otra versión)») para que no se pierda nada.',
   ] },
   { icon: 'upload', title: 'Subir y ver archivos', items: [

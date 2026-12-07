@@ -1,6 +1,6 @@
 # CloudCTRL
 
-Versión 0.3.0 · by OmT Finance
+Versión 0.4.0 · by OmT Finance
 
 App web (PWA): la nube privada de TextCTRL y SheetCTRL. Mismo estilo que las demás apps de OmT Finance, en rosa.
 
@@ -19,12 +19,13 @@ App web (PWA): la nube privada de TextCTRL y SheetCTRL. Mismo estilo que las dem
 - Al pulsar un archivo se abre un emergente con su vista previa (textos, hojas, imágenes, PDF, audio, vídeo y texto plano) y sus opciones debajo.
 - Papelera: lo borrado se puede recuperar durante 30 días.
 - TextCTRL y SheetCTRL se conectan desde su menú ⋯ → Nube y mantienen sus documentos iguales en todos los dispositivos.
+- SplitCTRL (0.4.0): en la vista previa de un PDF, **Dividir en SplitCTRL** lo abre allí (`?open=id`); SplitCTRL puede abrir PDF de la nube y subir aquí los recortes como archivos.
 
 ## Cómo funciona
 
 - Cifrado de extremo a extremo: contenido y nombres se cifran (AES-GCM) en el dispositivo con una clave derivada de la contraseña, que no se puede recuperar.
 - `cloud.js` es el cliente y es igual en cloudctrl, textctrl y sheetctrl: si cambia, se copia a las tres.
-- `api/cloud.js` guarda los bloques cifrados en Upstash Redis (claves `cld:`). Acepta llamadas de los dominios de TextCTRL y SheetCTRL (lista `ORIGINS`).
+- `api/cloud.js` guarda los bloques cifrados en Upstash Redis (claves `cld:`). Acepta llamadas de los dominios de TextCTRL, SheetCTRL y SplitCTRL (lista `ORIGINS`).
 - `engine.js` es una copia del de sheetctrl: calcula las fórmulas de la vista previa de las hojas.
 - Si dos dispositivos cambian el mismo documento a la vez, se conservan las dos versiones.
 
